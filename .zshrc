@@ -13,7 +13,14 @@ OS_TYPE=$(uname)
 if [[ "$OS_TYPE" == "Linux" ]]; then
   # Check for SSH agent socket and set SSH_AUTH_SOCK
   if [[ -n $SSH_CONNECTION ]]; then
-    : # over SSH gcr's GUI askpass has no display: keep the forwarded agent (or ssh's tty prompt)
+    # gcr's GUI askpass can't be answered over SSH. Keep a working forwarded agent, else share one plain
+    # ssh-agent between SSH shells: ssh asks for the passphrase on the tty once, AddKeysToAgent caches it.
+    ssh-add -l &>/dev/null
+    if (( $? == 2 )); then
+      export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/ssh-agent.sock"
+      ssh-add -l &>/dev/null
+      (( $? == 2 )) && { rm -f "$SSH_AUTH_SOCK"; ssh-agent -a "$SSH_AUTH_SOCK" >/dev/null }
+    fi
   elif [[ -S "$XDG_RUNTIME_DIR/keyring/ssh" ]]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/keyring/ssh"
   elif [[ -S "$XDG_RUNTIME_DIR/gcr/ssh" ]]; then
@@ -159,7 +166,8 @@ fi
 
 # Only add this if you have the plugin installed
 if [ -f $HOME/.config/tmux/plugins/tmux-git-autofetch/git-autofetch.tmux ]; then
-  tmux-git-autofetch() {($HOME/.config/tmux/plugins/tmux-git-autofetch/git-autofetch.tmux --current &)}
+  # BatchMode: a background fetch must never ask for the key passphrase on the terminal
+  tmux-git-autofetch() {(GIT_SSH_COMMAND="ssh -o BatchMode=yes" $HOME/.config/tmux/plugins/tmux-git-autofetch/git-autofetch.tmux --current &)}
   add-zsh-hook chpwd tmux-git-autofetch
 fi
 
