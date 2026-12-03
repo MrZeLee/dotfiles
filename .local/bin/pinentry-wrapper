@@ -1,4 +1,10 @@
 #!/bin/sh
+# No display (SSH without a graphical login): GUI pinentries hang, prompt on the tty instead
+if [ "$(uname)" = Linux ] && [ -z "$DISPLAY$WAYLAND_DISPLAY" ]; then
+    for p in /run/current-system/sw/bin/pinentry-curses /usr/bin/pinentry-curses; do
+        [ -x "$p" ] && exec "$p" "$@"
+    done
+fi
 for p in \
     /run/current-system/sw/bin/pinentry-gnome3 \
     /run/current-system/sw/bin/pinentry \
