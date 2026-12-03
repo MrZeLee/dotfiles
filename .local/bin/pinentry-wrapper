@@ -1,6 +1,7 @@
 #!/bin/sh
-# No display (SSH without a graphical login): GUI pinentries hang, prompt on the tty instead
-if [ "$(uname)" = Linux ] && [ -z "$DISPLAY$WAYLAND_DISPLAY" ]; then
+# No display, or screen locked (gpg-agent hands SSH requests its own WAYLAND_DISPLAY):
+# nobody can answer a GUI pinentry, prompt on the tty instead
+if [ "$(uname)" = Linux ] && { [ -z "$DISPLAY$WAYLAND_DISPLAY" ] || pgrep -x hyprlock >/dev/null; }; then
     for p in /run/current-system/sw/bin/pinentry-curses /usr/bin/pinentry-curses; do
         [ -x "$p" ] && exec "$p" "$@"
     done
