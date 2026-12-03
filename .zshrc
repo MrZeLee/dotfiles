@@ -12,7 +12,9 @@ OS_TYPE=$(uname)
 # Check if the OS is Linux or macOS
 if [[ "$OS_TYPE" == "Linux" ]]; then
   # Check for SSH agent socket and set SSH_AUTH_SOCK
-  if [[ -S "$XDG_RUNTIME_DIR/keyring/ssh" ]]; then
+  if [[ -n $SSH_CONNECTION ]]; then
+    : # over SSH gcr's GUI askpass has no display: keep the forwarded agent (or ssh's tty prompt)
+  elif [[ -S "$XDG_RUNTIME_DIR/keyring/ssh" ]]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/keyring/ssh"
   elif [[ -S "$XDG_RUNTIME_DIR/gcr/ssh" ]]; then
     export SSH_AUTH_SOCK="$XDG_RUNTIME_DIR/gcr/ssh"
@@ -246,7 +248,10 @@ _fzf_complete_pass() {
 _pass_cache="${XDG_RUNTIME_DIR:-/tmp}/pass_env_cache"
 if [[ -f "$_pass_cache" ]]; then
   source "$_pass_cache"
-else
+# Over SSH nobody may answer a pinentry (no display, or behind hyprlock), so never prompt. Skip while one is
+# already open: gpg-agent queues even cancel-mode decrypts behind it, 60s per entry.
+elif [[ -z $SSH_CONNECTION ]] || ! pgrep -u $UID pinentry >/dev/null; then
+  [[ -n $SSH_CONNECTION ]] && export PASSWORD_STORE_GPG_OPTS="--pinentry-mode cancel"
   _val=""
   for _entry in api-key/anthropic:ANTHROPIC_API_KEY \
                 api-key/open:OPENAI_API_KEY \
@@ -264,7 +269,7 @@ else
     fi
   done
   [[ -f "$_pass_cache" ]] && chmod 600 "$_pass_cache"
-  unset _val _entry _pass_path _var_name
+  unset _val _entry _pass_path _var_name PASSWORD_STORE_GPG_OPTS
 fi
 unset _pass_cache
 
