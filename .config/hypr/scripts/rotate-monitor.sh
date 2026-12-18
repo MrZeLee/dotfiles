@@ -53,9 +53,19 @@ fi
 hyprctl -q eval "hl.monitor({ output = '$output', transform = $new_transform })"
 
 if (( new_transform % 2 )); then
-    # Portrait (90°/270°): random wallpaper from the 0.56 folder. The cached
+    # Portrait (90°/270°): wallpaper from the 0.56 folder. The cached
     # landscape choice is left alone so rotating back restores it.
-    wallpaper=$(find "$HOME/.config/waypaper/wallpapers/0.56" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) | shuf -n 1)
+    portrait_dir="$HOME/.config/waypaper/wallpapers/0.56"
+    # Prefer the portrait version of the current wallpaper: same name once the
+    # "<W>x<H>_" prefix and extension are stripped
+    # (manga-samurai.png -> 1215x2160_manga-samurai.png); else a random one.
+    name() { basename "$1" | sed -E 's/^[0-9]+x[0-9]+_//; s/\.[^.]*$//'; }
+    current=$(name "$(readlink -f "$HOME/.cache/hyprpaper/${monitor_desc}-monitor")")
+    wallpaper=""
+    for f in "$portrait_dir"/*; do
+        [ "$(name "$f")" = "$current" ] && wallpaper=$f && break
+    done
+    [ -z "$wallpaper" ] && wallpaper=$(find "$portrait_dir" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) | shuf -n 1)
     [ -n "$wallpaper" ] && hyprctl hyprpaper wallpaper "$monitor,$wallpaper"
 else
     # Landscape: re-apply the monitor's cached wallpaper
