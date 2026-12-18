@@ -52,5 +52,12 @@ if [ -n "$monitor_desc" ] && grep -qsF "\"desc:$monitor_desc\"" "$HOME"/.config/
 fi
 hyprctl -q eval "hl.monitor({ output = '$output', transform = $new_transform })"
 
-# Re-apply the monitor's cached wallpaper for the new orientation
-"$HOME/.config/hypr/scripts/restore-wallpaper.sh" >/dev/null
+if (( new_transform % 2 )); then
+    # Portrait (90°/270°): random wallpaper from the 0.56 folder. The cached
+    # landscape choice is left alone so rotating back restores it.
+    wallpaper=$(find "$HOME/.config/waypaper/wallpapers/0.56" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) | shuf -n 1)
+    [ -n "$wallpaper" ] && hyprctl hyprpaper wallpaper "$monitor,$wallpaper"
+else
+    # Landscape: re-apply the monitor's cached wallpaper
+    "$HOME/.config/hypr/scripts/restore-wallpaper.sh" >/dev/null
+fi
