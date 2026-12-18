@@ -1,6 +1,6 @@
 # pop-os: manual system setup
 
-Root-level bits stow can't manage. Companion to `pop-os.conf`.
+Root-level bits stow can't manage. Companion to `pop-os.lua`.
 
 ## Lid: don't suspend while on external power
 

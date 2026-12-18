@@ -33,7 +33,7 @@ else
 fi
 
 # Apply the toggle
-hyprctl keyword "device[$DEVICE]:enabled" "$NEW_BOOL"
+hyprctl -q eval "hl.device({ name = '$DEVICE', enabled = $NEW_BOOL })"
 
 # Persist new state
 echo "$NEW_STATE" > "$STATE_FILE"

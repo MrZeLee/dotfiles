@@ -1,7 +1,10 @@
 #!/usr/bin/env bash
 
-on=$(hyprctl -j getoption animations:enabled | jq --raw-output '.int')
-hyprctl -q keyword animations:enabled 0
+on=$(hyprctl repl 'hl.get_config("animations.enabled")')
+hyprctl -q eval 'hl.config({ animations = { enabled = false } })'
+
+# d <window address> <lua dispatcher table fields>: dispatch on that window
+d() { hyprctl -q dispatch "$2({ window = 'address:$1', $3 })"; }
 
 # Get Hyprland clients
 windows=$(hyprctl clients -j)
@@ -39,8 +42,8 @@ while read -r window; do
   if [ "$floating" == "true" ] && [[ "$pinned" == "true" ]]; then
     if [[ ! "$tags" == *"\"hide\""* ]]; then
       # Hide the window
-      hyprctl -q dispatch tagwindow +hide address:$address
-      hyprctl -q dispatch movewindowpixel 5000 5000, address:$address
+      d "$address" hl.dsp.window.tag "tag = '+hide'"
+      d "$address" hl.dsp.window.move "x = 5000, y = 5000, relative = true"
       ((count++))
 
       # Check if the window's PID matches any audio stream
@@ -55,10 +58,8 @@ while read -r window; do
 
         if [ -n "$stream" ]; then
           # Send a space key to the window
-          hyprctl -q dispatch tagwindow +paused address:$address
-          # hyprctl -q dispatch focuswindow address:$address
-          hyprctl -q dispatch sendshortcut none, space, address:$address
-          # hyprctl -q dispatch focuscurrentorlast
+          d "$address" hl.dsp.window.tag "tag = '+paused'"
+          d "$address" hl.dsp.send_shortcut "mods = '', key = 'space'"
         fi
       fi
     fi
@@ -74,17 +75,14 @@ if [ "$count" -eq 0 ]; then
       # Check if the window has the "hide" tag
       if [[ "$tags" == *"\"hide\""* ]]; then
         # Remove the "hide" tag and move the window back
-        hyprctl -q dispatch movewindowpixel -5000 0, address:$address
-        hyprctl -q dispatch movewindowpixel "0 -5000", address:$address
-        hyprctl -q dispatch tagwindow -- -hide address:$address
+        d "$address" hl.dsp.window.move "x = -5000, y = -5000, relative = true"
+        d "$address" hl.dsp.window.tag "tag = '-hide'"
       fi
       if [[ "$tags" == *"\"paused\""* ]]; then
-        # hyprctl -q dispatch focuswindow address:$address
-        hyprctl -q dispatch sendshortcut none, space, address:$address
-        # hyprctl -q dispatch focuscurrentorlast
-        hyprctl -q dispatch tagwindow -- -paused address:$address
+        d "$address" hl.dsp.send_shortcut "mods = '', key = 'space'"
+        d "$address" hl.dsp.window.tag "tag = '-paused'"
       fi
   done
 fi
 
-hyprctl -q keyword animations:enabled "$on"
+hyprctl -q eval "hl.config({ animations = { enabled = $on } })"

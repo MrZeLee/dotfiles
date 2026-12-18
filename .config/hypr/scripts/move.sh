@@ -78,5 +78,5 @@ fi
 # adjusted_y=$(echo "$float_y - $window_height / 2" | bc)
 
 # Move the window to the calculated position
-hyprctl -r --quiet --batch "dispatch movewindowpixel exact ${float_x} ${float_y}, address:$active_window"
+hyprctl -q dispatch "hl.dsp.window.move({ window = 'address:$active_window', x = $float_x, y = $float_y })"
 

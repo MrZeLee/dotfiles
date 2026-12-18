@@ -14,7 +14,7 @@ fi
 
 if [[ "$active_window_class" = "librewolf" && "$active_window_initialtitle" != "Picture-in-Picture" ]]; then
   clients_start_addresses="$(hyprctl clients -j | jq -r '.[] | select(.class == "librewolf" and .initialTitle == "Picture-in-Picture") | .address')"
-  hyprctl --quiet dispatch sendshortcut CTRL_SHIFT, bracketright, activeWindow
+  hyprctl -q dispatch 'hl.dsp.send_shortcut({ mods = "CTRL SHIFT", key = "bracketright" })'
 fi
 
 # Get monitor details
@@ -94,8 +94,12 @@ if [[ "$active_window_class" = "librewolf" && "$active_window_initialtitle" != "
 fi
 
 # Set the window to floating and resize/move it
+w="window = 'address:$active_window_address'"
+lua="hl.dispatch(hl.dsp.window.float({ $w, action = 'enable' }))
+hl.dispatch(hl.dsp.window.tag({ $w, tag = '+float' }))
+hl.dispatch(hl.dsp.window.resize({ $w, x = $float_width, y = $float_height }))
+hl.dispatch(hl.dsp.window.move({ $w, x = $float_x, y = $float_y }))"
 if [[ "$active_window_pinned" == "false" ]]; then
-  hyprctl -r --quiet --batch "dispatch setfloating address:$active_window_address; dispatch tagwindow +float address:$active_window_address; dispatch resizewindowpixel exact ${float_width} ${float_height}, address:$active_window_address; dispatch movewindowpixel exact ${float_x} ${float_y}, address:$active_window_address; dispatch pin address:$active_window_address"
-else
-  hyprctl -r --quiet --batch "dispatch setfloating address:$active_window_address; dispatch tagwindow +float address:$active_window_address; dispatch resizewindowpixel exact ${float_width} ${float_height}, address:$active_window_address; dispatch movewindowpixel exact ${float_x} ${float_y}, address:$active_window_address"
+  lua+=$'\nhl.dispatch(hl.dsp.window.pin({ '"$w"' }))'
 fi
+hyprctl -q eval "$lua"
