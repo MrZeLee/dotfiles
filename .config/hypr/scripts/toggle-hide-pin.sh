@@ -2,6 +2,8 @@
 
 on=$(hyprctl repl 'hl.get_config("animations.enabled")')
 hyprctl -q eval 'hl.config({ animations = { enabled = false } })'
+# restore on every exit, including the early `exit 1`s below
+trap 'hyprctl -q eval "hl.config({ animations = { enabled = $on } })"' EXIT
 
 # d <window address> <lua dispatcher table fields>: dispatch on that window
 d() { hyprctl -q dispatch "$2({ window = 'address:$1', $3 })"; }
@@ -84,5 +86,3 @@ if [ "$count" -eq 0 ]; then
       fi
   done
 fi
-
-hyprctl -q eval "hl.config({ animations = { enabled = $on } })"
