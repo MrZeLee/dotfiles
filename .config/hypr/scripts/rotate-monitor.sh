@@ -29,12 +29,6 @@ fi
 current_transform=$(hyprctl monitors -j | jq -r ".[] | select(.name == \"$monitor\") | .transform")
 monitor_desc=$(hyprctl monitors -j | jq -r ".[] | select(.name == \"$monitor\") | .description")
 
-# Function to restart wallpaper daemon
-restart_wallpaper() {
-    swww kill &> /dev/null
-    swww-daemon &> /dev/null &!
-}
-
 # Calculate new transform
 if [ "$direction" = "clockwise" ]; then
     # Clockwise rotation (0->1->2->3->0)
@@ -58,5 +52,5 @@ if [ -n "$monitor_desc" ] && grep -qsF "\"desc:$monitor_desc\"" "$HOME"/.config/
 fi
 hyprctl -q eval "hl.monitor({ output = '$output', transform = $new_transform })"
 
-# Restart wallpaper daemon
-restart_wallpaper
+# Re-apply the monitor's cached wallpaper for the new orientation
+"$HOME/.config/hypr/scripts/restore-wallpaper.sh" >/dev/null
