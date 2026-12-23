@@ -25,7 +25,8 @@ local function tuicr_active_slug()
   table.sort(sessions, function(a, b)
     return a.last_seen_at > b.last_seen_at
   end)
-  return sessions[1] and sessions[1].slug
+  -- The session JSON path resolves from any cwd; a local slug only from its repo.
+  return sessions[1] and sessions[1].slug, sessions[1] and sessions[1].path
 end
 
 local function tuicr_annotate(buf)
@@ -61,11 +62,14 @@ local function tuicr_fetch(slug)
 end
 
 vim.api.nvim_create_user_command("TuicrComments", function(opts)
-  local slug = opts.args ~= "" and opts.args or tuicr_active_slug()
+  local slug, session = opts.args, opts.args
+  if slug == "" then
+    slug, session = tuicr_active_slug()
+  end
   if not slug then
     return vim.notify("tuicr: no active session", vim.log.levels.WARN)
   end
-  if not tuicr_fetch(slug) then
+  if not tuicr_fetch(session) then
     return
   end
   local lines = { "# " .. slug, "" }
@@ -98,8 +102,8 @@ end, { nargs = "?", desc = "Show tuicr review comments" })
 
 -- Inline diagnostics: fetch once per nvim (tuicr spawns a fresh one per `e`);
 -- :TuicrComments refreshes. Files loaded before this ran are covered by the fetch.
-local tuicr_slug = tuicr_active_slug()
-if tuicr_slug and tuicr_fetch(tuicr_slug) then
+local _, tuicr_session = tuicr_active_slug()
+if tuicr_session and tuicr_fetch(tuicr_session) then
   vim.api.nvim_create_autocmd("BufReadPost", {
     group = vim.api.nvim_create_augroup("tuicr", { clear = true }),
     callback = function(ev)

@@ -64,6 +64,7 @@
   "tuxedo.nvim": { "branch": "main", "commit": "65650b0ae3b1c3755a43306b07ada13bd78d47ac" },
   "venv-selector.nvim": { "branch": "main", "commit": "cc4bb3975de8835291f9bb45889e96c6b2795fc4" },
   "vim-startuptime": { "branch": "master", "commit": "b2de50f190c8139d70d36d82157dd9c1a8212579" },
+  "vim-tmux-navigator": { "branch": "master", "commit": "fb217852efb294a50a10507fc8d53709696b6e23" },
   "vimtex": { "branch": "master", "commit": "daf575db25140aea53506dd4df4bb184d267f509" },
   "which-key.nvim": { "branch": "main", "commit": "92ffd3b3030c964f71161b6d1174f97255659031" },
   "yazi.nvim": { "branch": "main", "commit": "d8bd4cc258fdbe2bad71a383d390a96c80ecb628" }

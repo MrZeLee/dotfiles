@@ -45,3 +45,4 @@ Thumbs.db
 
 **/.claude/settings.local.json
 .opencommit-commitlint
+PR-review_norms.md
